@@ -1,11 +1,11 @@
 ---
-description: Launch a devpod: review <PR url>, research <question>, factory <task or issue url>, factory recipes <library> <URL>, or dependabot <repos>
-argument-hint: review <PR url> | research <question> | factory <task or issue url> | factory recipes <library> <release or migration URL> | dependabot <repo...>
+description: Launch a devpod: review <PR url>, research <question>, factory <task or issue url>, factory recipes <library> <URL>, or dependabot [owner or repos]
+argument-hint: review <PR url> | research <question> | factory <task or issue url> | factory recipes <library> <release or migration URL> | dependabot [owner | repo...]
 ---
 
 Launch a devpod for: $ARGUMENTS
 
-The first word is the flavor (`review`, `research`, `factory`, `dependabot`); the rest is the target. `factory recipes` is a factory subcommand: the target starts with `recipes`. If either is missing or unknown, ask and stop. Supervision rules are in `${CLAUDE_PLUGIN_ROOT}/references/playbook.md`.
+The first word is the flavor (`review`, `research`, `factory`, `dependabot`); the rest is the target. `factory recipes` is a factory subcommand: the target starts with `recipes`. If either is missing or unknown, ask and stop, except that `dependabot` needs no target. Supervision rules are in `${CLAUDE_PLUGIN_ROOT}/references/playbook.md`.
 
 ## Steps
 
@@ -61,24 +61,51 @@ Prompt content:
 - No Claude attribution in commits. Short commit and PR text with the why. Never merge or push to the default branch.
 - Before finishing, fix every limit or gap you found that you can fix. Then report each done criterion as met or not met, and list anything left open with the reason it cannot be fixed.
 
-## dependabot `<repo...>`
+## dependabot `[owner | repo...]`
 
-A factory pod that sweeps the open Dependabot PRs of one or more repos (`org/repo` names or URLs). Size `t4g.large` (burstable; `t4g.xlarge` if a repo's checks need more memory). Before launching, write `~/.local/state/devpod-supervisor/ledgers/<name>-GOAL.md` with the repos and these done criteria: every open Dependabot PR handled, each with a risk and reason in the ledger, LOW and MED merged with an empty-body approval, HIGH rebased, fixed and approved but not merged, and a final summary.
+Factory pods that sweep open Dependabot PRs.
 
-Prompt content:
+### Targets
+
+- `org/repo` names or URLs: sweep those repos.
+- A name with no slash, or `--owner <name>`: find the repos for that owner. You can give more than one.
+- Nothing: use the owner `moderneinc`.
+
+To find repos for an owner:
+
+```bash
+gh search prs --author app/dependabot --state open --owner <owner> --archived=false --limit 1000 --json repository \
+  --jq 'group_by(.repository.nameWithOwner) | sort_by(-length) | .[] | "\(length) \(.[0].repository.nameWithOwner)"'
+```
+
+Show the repos, their PR counts and the pods you plan. Ask which to launch, and wait for the answer. Skip this step when the user named the repos. Also skip repos that a running Dependabot pod already covers: read the `ledgers/<name>-GOAL.md` file of each pod in `devpod ls`.
+
+### Pods
+
+Give each repo with 5 or more PRs its own pod. Group the smaller repos, up to about 10 PRs per pod. Run at most 5 Dependabot pods at once, and say which repos are left for later. Size `t4g.large` (burstable; `t4g.xlarge` if a repo's checks need more memory). Name a one-repo pod `dbot-<repo>` and a grouped pod `dbot-<owner>-<n>`. Cut names to 32 characters. A pod waiting on CI is working, not idle.
+
+Before each launch, write `~/.local/state/devpod-supervisor/ledgers/<name>-GOAL.md` with the repos and these done criteria: every open Dependabot PR handled, each with a risk and reason in the ledger, LOW and MED merged with an empty-body approval, HIGH rebased, fixed and approved but not merged, and a final summary.
+
+### Prompt content
+
 - Work one repo at a time and one PR at a time, oldest first (`gh pr list -R <repo> --author app/dependabot --state open`). Re-list after each merge, since merges rebase or conflict the rest. Clone each repo once under `~/work`.
-- Per PR: read the description and its changelog or release notes, explore the code briefly for use of the changed APIs, then rate it:
+- Per PR: read the description and its changelog or release notes, explore the code briefly for use of the changed APIs, and check any new packages in the lockfile. Then rate it:
   - LOW: patch or minor update, dev tooling, or no breaking change touching code we use.
   - MED: minor update of a runtime dependency, or notable changes near code we use, but nothing breaking.
-  - HIGH: a major bump, breaking changes touching code we use, a build or runtime toolchain change, or anything you cannot rule out after a quick look.
+  - HIGH: a major bump, breaking changes touching code we use, a build or runtime toolchain change, a merge that deploys to production by itself, or anything you cannot rule out after a quick look.
 - Append a row to `~/dependabot-ledger.md`: repo, PR, title, version change, risk, reason, action.
-- If CI is red: first rebase on origin/main (`gh pr update-branch N -R <repo> --rebase`, or one `@dependabot rebase` comment if that is refused), wait for CI, and decide again. If it is still red, fix it with minimal code changes that match the existing code and the library's idioms, run only the failing check locally, and push to the PR branch. Never force-push and never push to a default branch. Re-rate after a fix; a large or uncertain fix means stop on that PR, change nothing more, and report what you found.
-- Once CI is green, approve with no body (`gh pr review N -R <repo> --approve`), verify an APPROVED review with an empty body, then:
-  - LOW and MED: squash-merge (`gh pr merge N -R <repo> --squash`).
+- Ask what CI does not test for this change, and test that. For example, build Storybook for a Storybook bump if CI never does. Otherwise do not run full test suites.
+- If the branch is behind the default branch or CI is red, update it first (`gh pr update-branch N -R <repo> --rebase`, or one `@dependabot rebase` comment if that is refused). Wait until the head SHA has changed and is no longer behind. Only then read its checks.
+- If CI is still red, find the root cause. Fix it with minimal changes that match the existing code and the library's idioms. Run the failing check locally, then push to the PR branch. Never force-push and never push to a default branch. Re-rate after a fix; a large or uncertain fix means stop on that PR, change nothing more, and report what you found.
+- Rebuild lockfiles with the same package manager version that CI uses (read it from a CI log).
+- Never delete, skip or weaken a test to get green. Before calling a test broken, run it with the project's own runner and compare with the default branch.
+- No checks, or a `startup_failure`, means blocked, not green. Wait at most 30 minutes for checks.
+- Once every check on the current head passes, approve with no body (`gh pr review N -R <repo> --approve`), verify an APPROVED review with an empty body, then:
+  - LOW and MED: squash-merge that exact commit (`gh pr merge N -R <repo> --squash --match-head-commit <sha>`), confirm it merged, and watch the default branch's CI. If it fails, stop merging in that repo and report.
   - HIGH: do everything except merge. Never merge a HIGH PR; leave it to the user.
-- Do not post comments, except the single `@dependabot rebase`. Do not run full test suites.
+- Do not post comments, except the single `@dependabot rebase`. Never publish or deploy.
 - Post to the message board at start and finish. No Claude attribution; use `uv` for Python.
-- Finish with a table: every PR with repo, number, version change, risk, reason, CI, and outcome (merged, approved and waiting for the user, or blocked), plus links.
+- Finish with a table: every PR with repo, number, version change, risk, reason, CI, and outcome (merged, approved and waiting for the user, or blocked), plus links. List any change you made beyond the version bump.
 
 The user pre-confirms the approvals, merges and pushes above.
 
