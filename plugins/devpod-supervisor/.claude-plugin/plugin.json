@@ -1,7 +1,7 @@
 {
   "name": "devpod-supervisor",
-  "description": "Run a Claude session as the supervisor for a fleet of devpods: periodic checks, safe nudges, verification with gh, and a handoff so another session can take over.",
-  "version": "0.5.0",
+  "description": "Run a Claude session as the supervisor for a fleet of devpods: a watcher that wakes it on changes, safe nudges, verification with gh, and a handoff so another session can take over.",
+  "version": "0.6.0",
   "author": {
     "name": "Scott",
     "email": "scott.jungling@gmail.com"

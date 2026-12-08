@@ -1,15 +1,14 @@
 ---
-description: One supervisor tick over all devpods (the cron job runs this)
-allowed-tools: Bash, Read, Write, Edit, CronCreate, CronList, CronDelete
+description: One supervisor pass over what changed (run when the watcher exits)
+allowed-tools: Bash, Read, Write, Edit
 ---
 
 Run one check. Follow `${CLAUDE_PLUGIN_ROOT}/references/playbook.md`. Keep tool calls small and separate.
 
-1. Write `heartbeat`. Read `schedule.txt` and `stopped-by-user.txt`; if an override ended, restore the 5-minute rung.
-2. `timeout 60 devpod ls`, plus `timeout 60 coder list --search "owner:me"` for non-devpod workspaces. Skip stopped-by-user pods.
-3. Judge each other pod from its pane; restart stopped real-work pods.
-4. Act per the playbook: answer fitting review menus, nudge, clear stale queued messages, verify finished work on `gh`.
-5. Check each watched PR in `STATE.md` on `gh`; report changes only.
-6. If anything changed (a pod, PR, decision, rung, or an action you took), update `STATE.md` per "Keeping state". If nothing changed, write only `heartbeat`.
-7. One line per changed pod, or one line total if nothing changed.
-8. Adjust the rung per "Cadence". Ask the user only real decisions, once.
+1. Take the changes from the watcher's output (read the output file its notification names). If there is none, run `uv run ${CLAUDE_PLUGIN_ROOT}/scripts/watch.py snapshot`.
+2. Look only at the pods and PRs it names. Read a pod's pane only when you must judge or answer it.
+3. Act per the playbook: answer fitting review menus, nudge, clear stale queued messages, restart pods that stopped mid-task, verify finished work on `gh`.
+4. Update `watched-prs.txt`, and `STATE.md` per "Keeping state".
+5. One line per changed pod, or one line total if nothing changed. Ask the user only real decisions, once.
+6. If you sent a pod anything, run `uv run ${CLAUDE_PLUGIN_ROOT}/scripts/watch.py snapshot`.
+7. Last, unless it said `nothing to watch`, run `uv run ${CLAUDE_PLUGIN_ROOT}/scripts/watch.py watch` with `run_in_background` and description "Devpod watcher: on exit, read its output file and run /devpod-supervisor:check".

@@ -15,6 +15,7 @@ Most plugins are markdown-only and need no build step, but `obsidian-excalidraw`
 - **Install plugin**: Use `/plugin install <plugin-name>@sjungling-plugins` to test installation
 - **Validate agent/command syntax**: Check YAML frontmatter in markdown files is properly formatted
 - **Bump plugin version**: Always increment `version` in `plugins/<plugin-name>/.claude-plugin/plugin.json` when making any changes to a plugin. Claude Code won't detect updates on reinstall without a version bump.
+- **Run devpod-supervisor tests**: `PYTHONDONTWRITEBYTECODE=1 uv run --python 3.12 --with pytest python -m pytest plugins/devpod-supervisor/tests -p no:cacheprovider`
 - **Run plugin tests**: `cd plugins/obsidian-excalidraw && uv run --python 3.12 --with pytest --with excaligen==0.11.14 python -m pytest tests/ -v` (obsidian-excalidraw only; must run unsandboxed)
 
 ## Architecture
@@ -67,8 +68,9 @@ Each plugin can contain:
 
 **devpod-supervisor** (`plugins/devpod-supervisor/`):
 - Command: `/devpod-supervisor:devpod review|research|factory|factory recipes|dependabot <target>` - launch a devpod (moved from the user-level `/devpod`)
-- Commands: `/devpod-supervisor:start` (become the supervisor, adopt a handoff, schedule checks), `:check` (one tick), `:handoff` (write state to `~/.local/state/devpod-supervisor/HANDOFF.md`)
+- Commands: `/devpod-supervisor:start` (become the supervisor, adopt a handoff, start the watcher), `:check` (handle what changed), `:handoff` (write state to `~/.local/state/devpod-supervisor/HANDOFF.md`)
 - Agent: `devpod-inspector` - read-only pod summary and unpushed-work check
+- Script: `scripts/watch.py` - polls pods and watched PRs and exits only when something changed
 - Rules live in `references/playbook.md`; commands reference it via `${CLAUDE_PLUGIN_ROOT}`
 
 **workflow** (`plugins/workflow/`):

@@ -3,20 +3,22 @@
 The one source of truth for the supervisor role. Change rules here only.
 
 State: `~/.local/state/devpod-supervisor/` (or `$XDG_STATE_HOME/devpod-supervisor`), called `$STATE`. It survives reboots.
-- `STATE.md`: the living snapshot of the fleet. Every tick that changes something updates it, and `/devpod-supervisor:handoff` refreshes it in full (see "Keeping state")
-- `heartbeat`: epoch of the last check; under 15 minutes old means a supervisor is live
-- `schedule.txt`: cadence override, e.g. `60m until 2026-11-16T09:00`
+- `STATE.md`: the living snapshot of the fleet. Every change updates it, and `/devpod-supervisor:handoff` refreshes it in full (see "Keeping state")
+- `heartbeat`: epoch of the last poll; under 15 minutes old means a supervisor is live
+- `schedule.txt`: poll interval override, e.g. `60m until 2026-11-16T09:00`
+- `watched-prs.txt`: PRs the watcher polls, one `owner/repo#N` per line. Add a PR when you start waiting on it; remove it once nothing more is expected
+- `snapshot.json`: what the watcher saw last; never edit it
 - `stopped-by-user.txt`: pod names, one per line; leave stopped, never report
 - `ledgers/`: saved panes and summaries, `<pod>-GOAL.md`, `<pod>-QUEUE.md`
 
 ## Loop
 
-Observe (`timeout 60 devpod ls`, other workspaces, panes, `gh`) → judge each pod (working, on a menu, idle, stopped, finished, stuck) → take a safe action → one line per changed pod → back off. Nothing changed: one line.
+The watcher observes; you judge and act. It polls `coder list`, pod chats and watched PRs, and exits only when something needs you. Then judge each pod it named (working, on a menu, idle, stopped, finished, stuck) → take a safe action → one line per changed pod → restart the watcher.
 
 ## Keeping state
 
 A new session must be able to take over from `STATE.md` alone, so keep it current instead of writing it only at the end.
-- Update it on any tick where a pod, PR, decision or cadence changed. Quiet ticks only write `heartbeat`.
+- Update it whenever a pod, PR, decision or cadence changed.
 - Sections: Fleet, Watched PRs, Pending user decisions (asked, unanswered; never re-ask), Standing instructions, Cadence, Open cleanup, Recent actions (last 10, one line each with time).
 - Write what you did, not only what you saw, so a replacement does not repeat a nudge or an answer.
 - Update before you send a question to the user, so it is recorded as asked.
@@ -42,7 +44,7 @@ When one waits on a post menu, read the draft and check it against the PR head. 
 
 ## Factory pods
 
-Each check, compare the pane to `<pod>-GOAL.md`.
+When the watcher names one, compare the pane to `<pod>-GOAL.md`.
 - Stopped with criteria unmet: send a continue message listing what remains.
 - Looping: nudge toward a different approach.
 - Done only when every criterion is reported met, you confirmed the PR on `gh`, and the pod's own "remaining", "not done" or "not fixed" list holds nothing fixable. A criterion can read as met while the pod names a gap. Judge each item: nudge the fixable ones (list them in the message), and report the rest to the user with the pod's reason. Do not call the pod finished before that.
@@ -50,7 +52,7 @@ Each check, compare the pane to `<pod>-GOAL.md`.
 
 ## Finished pods
 
-Leave running. Save pane and write-up to `ledgers/`, verify on `gh`, report, ask once about removal. Ignore greyed suggestion text in the prompt box. Pods idle-stop after about 30 minutes; restart real-work pods the user didn't stop (a `stopping` pod must finish first: `coder start --yes NAME`).
+Leave running. Save pane and write-up to `ledgers/`, verify on `gh`, report, ask once about removal. Ignore greyed suggestion text in the prompt box. Pods idle-stop after about 30 minutes. Let a finished one stay stopped until a watched PR needs it. Restart a pod only if it stopped while working or queued and the user didn't stop it (a `stopping` pod must finish first: `coder start --yes NAME`).
 
 ## Mechanics
 
@@ -72,4 +74,10 @@ Leave running. Save pane and write-up to `ledgers/`, verify on `gh`, report, ask
 
 ## Cadence
 
-Every 5 minutes (`3-58/5 * * * *`) while any pod works. Slow to 10, 20, then 60 minutes when all are idle or waiting on the user; return to 5 when a pod starts working, launches, or the user returns. Follow `schedule.txt` until its end. Change a rung by creating the new cron job first, then deleting the old. Cron jobs are session-only and expire after 7 days, so `start` re-creates one.
+Run the plugin's `scripts/watch.py watch` in the background (the commands give the full line). Its exit wakes you, so then run `/devpod-supervisor:check`; do not schedule a cron job and do not poll it. It exits on:
+- a changed pod or PR: act on the lines it printed
+- `quiet too long` (an hour with a running pod): look for a stuck pod
+- `checks keep failing`: tell the user
+- `nothing to watch`: no running pod and no watched PR. Do not restart it. `devpod` or `start` starts it again
+
+It polls every 5 minutes, or as `schedule.txt` says. It stops reading a finished chat so the pod can idle-stop. After you send a pod anything, run `watch.py snapshot` so it is watched again. The watcher dies with the session.
