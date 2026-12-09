@@ -1,6 +1,6 @@
 ---
 name: issue-snapshot
-description: Use when asked to copy a GitHub Projects board column (for example "the Icebox") into SQLite, count issues by type or priority, find issues with no priority, or open a Datasette dashboard of a board.
+description: Use when asked to copy a GitHub Projects board column (for example "the Icebox") into SQLite, count issues by type, priority or customer, find issues with no priority, or open a Datasette dashboard of a board. Also use for any read-only analysis of a whole board column that needs more than a quick `gh` list, even if the user does not mention SQLite.
 ---
 
 # Issue snapshot
@@ -21,8 +21,6 @@ S="uv run python -I <skill dir>/scripts/snapshot.py"
    - `--priority-field Priority` names the GitHub issue field that holds priority.
    - It rebuilds the `items` and `comments` tables each run, so put your own tables in the same file under other names.
 2. **Query.** `items` has one row per open issue: issue, url, title, body, author, issue_type, priority, labels, customers, assignees, created_at, updated_at, comment_count, reactions. `comments` has the first 50 comments per issue. Use `sqlite3`.
-3. **Dashboard.** `$S dashboard --db <file>.db --metadata <file>.json --name board`. It adds one dashboard to the metadata file and keeps what is already there. It prints the serve command. Datasette reads the metadata file only at start, so restart it after each change.
+3. **Dashboard.** `$S dashboard --db <file>.db --metadata <file>.json --name board`. It adds one dashboard to the metadata file and keeps what is already there. It prints the serve command, which uses `uvx` to fetch Datasette. Datasette reads the metadata file only at start, so restart it after each change.
 
-## Not included
-
-Embeddings, clusters and themes were useful for orienting in a large board, but they depend on a local model. Add them as extra tables if needed.
+Embeddings and themes are not included, since they need a local model. Add them as extra tables if needed.

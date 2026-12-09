@@ -78,22 +78,22 @@ def dashboard(args):
 
 
 def main():
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description="Copy one GitHub Projects column into SQLite. Read-only on GitHub.")
     sub = parser.add_subparsers(required=True)
 
-    p = sub.add_parser("fetch")
-    p.add_argument("--owner", required=True)
-    p.add_argument("--project", type=int, required=True)
+    p = sub.add_parser("fetch", help="rebuild the items and comments tables from one board column")
+    p.add_argument("--owner", required=True, help="organization that owns the project")
+    p.add_argument("--project", type=int, required=True, help="project number")
     p.add_argument("--status", required=True, help="board column name")
     p.add_argument("--labels", default="", help="keep issues with any of these labels, comma-separated")
     p.add_argument("--customer-prefix", default="", help="label prefix that names a customer")
-    p.add_argument("--priority-field", default="Priority")
-    p.add_argument("--db", type=Path, required=True)
+    p.add_argument("--priority-field", default="Priority", help="issue field that holds priority")
+    p.add_argument("--db", type=Path, required=True, help="SQLite file to write")
     p.set_defaults(func=fetch)
 
-    p = sub.add_parser("dashboard")
-    p.add_argument("--db", type=Path, required=True)
-    p.add_argument("--metadata", type=Path, required=True)
+    p = sub.add_parser("dashboard", help="add a Datasette dashboard to a metadata file")
+    p.add_argument("--db", type=Path, required=True, help="SQLite file from fetch")
+    p.add_argument("--metadata", type=Path, required=True, help="metadata JSON to update")
     p.add_argument("--name", default="board")
     p.add_argument("--title", default="Board snapshot")
     p.set_defaults(func=dashboard)
