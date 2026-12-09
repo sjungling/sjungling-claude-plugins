@@ -1,6 +1,6 @@
 ---
 name: issue-snapshot
-description: Use when asked to copy a GitHub Projects board column (for example "the Icebox") into SQLite, count issues by type, priority or customer, find issues with no priority, or open a Datasette dashboard of a board. Also use for any read-only analysis of a whole board column that needs more than a quick `gh` list, even if the user does not mention SQLite.
+description: Use when asked to copy a GitHub Projects board column (such as a backlog or triage column) into SQLite, count issues by type, priority or customer, find issues with no priority, or open a Datasette dashboard of a board. Also use for any read-only analysis of a whole board column that needs more than a quick `gh` list, even if the user does not mention SQLite.
 argument-hint: "<owner> <project number> <board column> [db file]"
 ---
 
