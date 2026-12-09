@@ -91,8 +91,9 @@ Before each launch, write `~/.local/state/devpod-supervisor/ledgers/<name>-GOAL.
 - Work one repo at a time and one PR at a time, oldest first (`gh pr list -R <repo> --author app/dependabot --state open`). Re-list after each merge, since merges rebase or conflict the rest. Clone each repo once under `~/work`.
 - Per PR: read the description and its changelog or release notes, explore the code briefly for use of the changed APIs, and check any new packages in the lockfile. Then rate it:
   - LOW: patch or minor update, dev tooling, or no breaking change touching code we use.
+    A dev-only or lockfile-only change stays LOW even when merging deploys or publishes.
   - MED: minor update of a runtime dependency, or notable changes near code we use, but nothing breaking.
-  - HIGH: a major bump, breaking changes touching code we use, a build or runtime toolchain change, a merge that deploys to production by itself, or anything you cannot rule out after a quick look.
+  - HIGH: a major bump, breaking changes touching code we use, a build or runtime toolchain change, a change to what ships (not dev-only) that deploys to production by itself on merge, or anything you cannot rule out after a quick look.
 - Append a row to `~/dependabot-ledger.md`: repo, PR, title, version change, risk, reason, action.
 - Ask what CI does not test for this change, and test that. For example, build Storybook for a Storybook bump if CI never does. Otherwise do not run full test suites.
 - If the branch is behind the default branch or CI is red, update it first (`gh pr update-branch N -R <repo> --rebase`, or one `@dependabot rebase` comment if that is refused). Wait until the head SHA has changed and is no longer behind. Only then read its checks.
