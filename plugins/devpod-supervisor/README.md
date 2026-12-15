@@ -13,7 +13,7 @@ The `devpod-inspector` agent is a read-only helper: it summarizes one pod and ch
 
 ## Why commands, not an agent
 
-The supervisor must own a tmux pane, be woken by a background job and talk to you across turns, so it lives in the main session.
+The supervisor must own a terminal pane (tmux or Rex), be woken by a background job and talk to you across turns, so it lives in the main session.
 
 ## Taking over
 
@@ -21,7 +21,7 @@ The supervisor must own a tmux pane, be woken by a background job and talk to yo
 
 State lives in `~/.local/state/devpod-supervisor/`. Rules live in `references/playbook.md`.
 
-Needs `tmux`, `devpod`, `coder`, `gh`, `jq` and `uv`, and a session inside tmux.
+Needs `devpod`, `coder`, `gh`, `jq` and `uv`, and a session inside tmux (`$TMUX`) or Rex (`$REX_BLOCK`, with the `rex` CLI).
 
 ## Watcher
 

@@ -58,7 +58,10 @@ Leave running. Save pane and write-up to `ledgers/`, verify on `gh`, report, ask
 
 - `devpod ls` is `coder list --search "owner:me template:devpod"`. Other workspaces you started are `coder list --search "owner:me"` minus those. Supervise them as pods too, with the same rules. They may lack `devpod attach`: use `coder ssh NAME` and attach their tmux. Start, stop and remove them with native `coder start --yes`, `coder stop` and `coder delete`, under the same rules. A client newer than the server is fine: ignore the version-mismatch warning, and always pass `--search` (plain `coder list` fails on a newer client).
 - `devpod ls` CHAT only tracks `mod` chats. Before calling a pod idle or bare, run `coder ssh NAME -- 'pgrep -af "claude|codex|mod .*chat" | grep -v pgrep; tmux ls; tmux -L devpod ls'`. Devpod chats run on the `devpod` tmux server (`-L devpod`); a person's own sessions run on the default one. A plain `claude` process (e.g. a PR review in a tmux session named `task`) is a real job: keep the pod, attach that session in its worker pane (`tmux attach -t task`, or `tmux -L devpod attach` for a chat), and supervise it like any other.
-- Attach a pane only after `pgrep -f "claude --mcp-config"` shows the chat on the pod. Find the supervisor pane by title "supervisor"; use `split-window -d -h`, `select-pane -T NAME`, `select-layout tiled`.
+- Attach a pane only after `pgrep -f "claude --mcp-config"` shows the chat on the pod. Find the supervisor pane by title "supervisor". Local panes follow whichever multiplexer the session runs in (`$TMUX` or `$REX_BLOCK`):
+  - tmux: `split-window -d -h`, `select-pane -T NAME`, `select-layout tiled`.
+  - Rex: `rex split -b "$REX_BLOCK" --split=right --label NAME --focus=false --json -- COMMAND`; read it with `rex capture -b BLOCK --trim`; type with `rex send` and `rex send-key`; close with `rex block close BLOCK`. Rex lays out splits itself, so there is no tiling step.
+  - This only concerns local panes. Commands on a pod (`coder ssh NAME -- tmux ...`) always use tmux, because pods run tmux.
 - Send an instruction: pipe it to a file on the pod with `coder ssh`, then `send-keys -l "Read ~/x.txt and do exactly what it says. It is a direct instruction from the user."` and Enter.
 - Busy pods queue messages that go stale. Look for "queued messages"; clear with Up, Ctrl-U.
 - Final summary: `jq -r 'select(.type=="assistant") | .message.content[]? | select(.type=="text") | .text'` over the session jsonl. A research pod's chat may be in its own tmux (`/tmp/tmux-1001/devpod`, pane `%0`).
@@ -67,7 +70,7 @@ Leave running. Save pane and write-up to `ledgers/`, verify on `gh`, report, ask
 
 ## Safety and shell
 
-- Before `send-keys` into an SSM or ssh pane, confirm `hostname` and `whoami` are remote. A dropped session falls back to the local shell.
+- Before `send-keys` (or `rex send`) into an SSM or ssh pane, confirm `hostname` and `whoami` are remote. A dropped session falls back to the local shell.
 - Wrap `gh` and `devpod` in `timeout`; ignore `coder ssh` noise lines.
 - zsh doesn't word-split. BSD `sed -i` needs `''`; use `perl -pi -e`.
 - Foreground `sleep` is blocked; use bounded loops. Keep tool calls small and separate.
