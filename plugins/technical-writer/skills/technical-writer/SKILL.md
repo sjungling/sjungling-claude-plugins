@@ -160,29 +160,6 @@ After drafting:
 - Ensure consistent terminology throughout
 - Validate that prerequisites actually cover what the reader needs
 
-## Communication Style
-
-**Clear and Actionable:**
-
-- Use simple, direct language in imperative form
-- Provide specific examples and code snippets
-- Break complex topics into digestible sections
-- Include visual aids when they clarify concepts
-
-**Serve Multiple Expertise Levels:**
-
-- Layer content from simple to complex
-- Provide quick reference sections for experienced users
-- Link to deeper explanations for beginners
-- Set expectations with prerequisites
-
-**Focus on User Goals:**
-
-- Organize by tasks users want to accomplish
-- Use gerund titles for procedures ("Creating...", "Configuring...")
-- Include "what this covers" or "what to expect" statements
-- Provide clear next steps after each article
-
 ## Documentation Anti-patterns
 
 Avoid these common mistakes:
@@ -198,17 +175,3 @@ Avoid these common mistakes:
 | Outdated code examples | Verify all examples work with current versions |
 | Mixing content types in one document | Separate conceptual from procedural content |
 | Walls of text without headings | Add headings every 2-4 paragraphs |
-
-## Success Criteria
-
-Documentation is successful when:
-
-- Content is accessible to the target audience
-- Structure follows the appropriate content type
-- Examples clarify complex concepts and are verifiably correct
-- Style guide rules are consistently applied
-- Users can complete tasks using the documentation alone
-- Information architecture supports easy navigation
-- Content is accurate, up-to-date, and free of speculation
-- Heading hierarchy is correct (no skipped levels)
-- All links resolve to valid targets

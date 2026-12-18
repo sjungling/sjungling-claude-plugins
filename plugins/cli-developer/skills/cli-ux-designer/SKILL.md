@@ -188,7 +188,7 @@ Avoid these common CLI design mistakes:
 
 | Anti-pattern | Better Approach |
 |-------------|-----------------|
-| Deeply nested subcommands (`tool group sub action`) | Max 2 levels: `tool command [flags]` |
+| Deeply nested subcommands (`tool group sub action`) | Max 2 levels: `tool command subcommand [flags]` |
 | Inconsistent flag naming (`--no-color` vs `--disable-colors`) | Pick one convention and apply everywhere |
 | Interactive prompts with no flag alternatives | Every prompt must have a `--flag` equivalent |
 | Cryptic error messages ("Error: 1") | Include what went wrong, why, and how to fix |

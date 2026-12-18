@@ -24,8 +24,7 @@ Most plugins are markdown-only and need no build step, but `obsidian-excalidraw`
 
 The repository uses a marketplace configuration (`.claude-plugin/marketplace.json`) that:
 - Defines the plugin root location (`plugins/` directory at repository root)
-- Lists all available plugins with metadata (version, description, keywords, category)
-- Maps plugin components (agents, commands) to their file locations
+- Lists each plugin by `name` and `source`; version and description live in each plugin's `plugin.json`
 - Enables plugin installation via `/plugin install <name>@sjungling-plugins`
 
 ### Plugin Component Types
@@ -40,7 +39,7 @@ Each plugin can contain:
 
 **swift-engineer** (`plugins/swift-engineer/`):
 - Skill: `ios-swift-expert` - Elite iOS and macOS development expertise that automatically activates when working with Swift, SwiftUI, UIKit, Xcode projects, or Apple frameworks
-- Command: `/build-and-run [scheme] [destination]` - Builds, fixes build errors, launches, and verifies the app started (console-output check). Prefers Apple's Xcode MCP server (`mcp__xcode__*`, Xcode 26+) over `xcodebuild`/`simctl`, falling back to the CLI when it's unavailable. Merged `build-and-sim` into this command in v4.0.0 — the MCP makes simulator vs. macOS purely a run-destination choice. Verified tool list, behaviours, and CLI fallback table live in `commands/references/xcode-mcp.md`.
+- Command: `/build-and-run [scheme] [destination]` - Builds, fixes build errors, launches, and verifies the app started (console-output check). Prefers Apple's Xcode MCP server (`mcp__xcode__*`, Xcode 26+) over `xcodebuild`/`simctl`, falling back to the CLI when it's unavailable. Simulator vs. macOS is a run-destination choice. Verified tool list, behaviours, and CLI fallback table live in `commands/references/xcode-mcp.md`.
 - Command: `swift-lint.md` - Runs swift-format for code formatting and linting
 - Command: `generate-docs.md` - Builds symbol graph documentation via xcodebuild docbuild, extracts .symbolgraph.json files to .build/symbol-graphs/, and updates the target project's CLAUDE.md with jq query examples for LLM-friendly API discovery
 
@@ -67,7 +66,7 @@ Each plugin can contain:
 - Script: `skills/obsidian-excalidraw/scripts/write_to_vault.py` - Writes diagrams into any vault (required for iCloud vaults, which are TCC-blocked). Chunks under the CLI's ~10KB limit and verifies by read-back. Must run unsandboxed.
 
 **devpod-supervisor** (`plugins/devpod-supervisor/`):
-- Command: `/devpod-supervisor:devpod review|research|factory|factory recipes|dependabot <target>` - launch a devpod (moved from the user-level `/devpod`)
+- Command: `/devpod-supervisor:devpod review|research|factory|factory recipes|dependabot <target>` - launch a devpod
 - Commands: `/devpod-supervisor:start` (become the supervisor, adopt a handoff, start the watcher), `:check` (handle what changed), `:handoff` (write state to `~/.local/state/devpod-supervisor/HANDOFF.md`)
 - Agent: `devpod-inspector` - read-only pod summary and unpushed-work check
 - Script: `scripts/watch.py` - polls pods and watched PRs and exits only when something changed
@@ -80,6 +79,8 @@ Each plugin can contain:
 - Command: `/post-pr-comments` - Post inline code review comments from conversation onto the current branch's PR. Writes a comments JSON file, then uses `gh api` to post a pull request review with targeted line comments.
 - Command: `/monitor-prs` - Monitor open PRs on a recurring basis: review changes, post validated comments, resolve merge conflicts in worktrees, and surface new reviewer feedback. Designed for use with `/loop` (e.g., `/loop 5m /monitor-prs`).
 - Command: `/review-and-fix [pr-number]` - Run a review-and-fix cycle on an existing PR: dispatches a code-review subagent, applies high-confidence fixes (>=80), runs build verification, asks for confirmation, then commits and pushes. Mandatory build gate before commit.
+- Command: `/issue-status` - Move an issue to a column on GitHub project 8.
+- Command: `/rebase-main` - Rebase the current branch with main, handling worktrees and stashing.
 - Command: `/enrich-issue <issue-number>` - Enrich a GitHub issue with codebase triage, pinned code permalinks (to `origin/main` HEAD SHA), and an optional Mermaid sequence diagram illustrating where the flow breaks down. Dispatches a research subagent to map the issue to code locations, then a review subagent to verify quality before posting. Never prescribes solutions. Ends with an optional prompt to refine the issue title/description based on research.
 - Command: `/teleport-tmux [session-name]` - Teleport the current Claude session into a new tmux window so you can close the terminal you accidentally started Claude outside of tmux in. macOS can't move a live process's terminal, so it arms a new tmux window to `claude --resume <session-id>` the moment the old process exits (detected via the ancestor PID + `kill -0`), avoiding concurrent transcript writes. Falls back to a pre-typed manual launch if the old PID can't be detected.
 - Hook: SessionStart - Emits worktree context (cwd, git toplevel, branch, worktree detection) so subagents stay in the correct working tree and don't accidentally edit the main repo.

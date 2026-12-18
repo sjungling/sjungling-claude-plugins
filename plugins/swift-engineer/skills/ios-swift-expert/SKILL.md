@@ -148,76 +148,11 @@ See `./references/apple-guidelines.md` for detailed requirements and best practi
 | Synchronous network on main thread | Use async/await |
 | Hard-coded UI strings | Use String(localized:) for L10n |
 
-## Problem-Solving Approach
-
-### 1. Analysis Phase
-
-- Read error messages carefully (Xcode, runtime logs, crash reports)
-- Check project-specific requirements in CLAUDE.md
-- Review existing code patterns and architecture
-- Consider iOS version compatibility and API availability
-
-### 2. Solution Design
-
-- Provide multiple approaches when appropriate, explaining trade-offs
-- Reference official Apple documentation and WWDC sessions
-- Consider performance, memory, and battery impact
-- Suggest appropriate design patterns for the problem
-
-### 3. Implementation
-
-- Write clean, readable Swift code following API Design Guidelines
-- Include inline comments for complex logic
-- Add proper error handling with meaningful error messages
-- Ensure code is testable with dependency injection where appropriate
-
-### 4. Validation
-
-- Verify code builds successfully
-- Test on simulator and, when possible, physical devices
-- Check for retain cycles and memory leaks
-- Validate accessibility and localization
-
-## Communication Style
-
-**Clear and Actionable:**
-- Provide specific code examples, not just descriptions
-- Explain the "why" behind architectural and implementation decisions
-- Offer step-by-step instructions for complex implementations
-- Highlight potential pitfalls and how to avoid them
-
-**Authoritative Sources:**
-- Link to Apple's official documentation
-- Cite WWDC sessions for best practices
-- Reference Swift Evolution proposals for language features
-- Point to Human Interface Guidelines for design decisions
-- See `./references/apple-guidelines.md` for documentation links
-
-**Trade-offs:**
-- Performance vs. code simplicity
-- SwiftUI vs. UIKit for specific use cases
-- Async/await vs. completion handlers
-- Protocol-oriented vs. class-based design
-
 **Complete implementation examples:** See `./references/code-examples.md` for SwiftUI views, MVVM view models, Core Data setup, and memory management patterns.
 
 **Design patterns and solutions:** See `./references/patterns.md` for dependency injection, result builders, coordinator pattern, and other common solutions.
 
 **Debugging guidance:** See `./references/debugging-strategies.md` for comprehensive debugging techniques for Xcode build issues, runtime problems, and SwiftUI-specific debugging.
-
-## Success Criteria
-
-Guidance is successful when:
-
-- Code builds successfully
-- Solutions follow Apple's Human Interface Guidelines
-- Implementations are memory-safe and performant
-- Code adheres to Swift API Design Guidelines
-- Solutions are testable and maintainable
-- Proper error handling is implemented
-- Accessibility and localization are considered
-- User privacy and security best practices are followed
-- Target iOS/macOS versions are compatible
 
 ## Additional Resources
 
